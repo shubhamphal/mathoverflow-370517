@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Non-Existence of Universal Sphere-Bounded Cubic Polynomials and a Low-Dimensional Dichotomy (MathOverflow 370517)"
+  description: >-
+    Unconditional Lean 4 resolution of MathOverflow question 370517 (posed by
+    Hans on August 31, 2020; revised September 3, 2020), with companion AMS
+    LaTeX paper in paper/mathoverflow_370517.tex. Refutes the existence of an
+    isometrically universal homogeneous cubic polynomial F on the Euclidean
+    unit sphere of R^N for every dimension n >= 6 using the normalized complex
+    Hesse pencil on C^3 = R^6, finite (Z/3Z)^2 Fourier vanishing of first-order
+    normal contact quadratics along its 18-point maximizing orbit,
+    O(6)-invariant apolar orthogonality on the Stiefel manifold, and a
+    self-contained real-valued smooth Morse-Sard theorem, while proving an
+    affirmative companion theorem for every n <= 2 with N = 7 via Cartan's
+    isoparametric cubic on traceless 3x3 real symmetric matrices plus two
+    silent coordinates.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.FA", "math.AG", "math.MG"]
+  msc2020: ["46G25", "26B35", "14H50", "52A21", "58K05"]
+
+sources:
+  - title: "Non-Existence of Universal Sphere-Bounded Cubic Polynomials and a Low-Dimensional Dichotomy"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_370517.tex"
+    relationship: "other"
+    note: "Original negative resolution of MathOverflow 370517 for all n >= 6 via first-order Stiefel contact rigidity of the normalized complex Hesse pencil and a self-contained smooth Morse-Sard theorem, together with the affirmative n <= 2 companion theorem via Cartan's isoparametric cubic in N = 7 variables, with complete Lean 4 formalization and AMS LaTeX paper (paper/mathoverflow_370517.tex, paper/mathoverflow_370517.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "\"Universal\" polynomial of bounded norm on the sphere"
+    contributors:
+      - name: "Hans"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/370517"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/370517"
+    relationship: "background"
+    note: "MathOverflow question 370517 (posed August 31, 2020; edited September 3, 2020, with clarifying comments by F. Nazarov and F. Petrov), giving elementary universal constructions for d = 1 (N = n + 1) and d = 2 (N = 3n) and asking whether for d = 3 and every n there exist N and F in B_{3, N} representing every f in B_{3, n} by a norm-preserving linear map U : R^n -> R^N."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "The Hesse pencil of plane cubic curves"
+    authors:
+      - "Michela Artebani"
+      - "Igor V. Dolgachev"
+    id: "arXiv:math/0611590"
+    type: "paper"
+    location: "L'Enseignement Mathematique (2) 55 (2009), no. 3-4, 235-273"
+    relationship: "background"
+    note: "Background reference for the classical Hesse pencil z_0^3 + z_1^3 + z_2^3 - t z_0 z_1 z_2 and its finite Heisenberg symmetry group."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Familles de surfaces isoparametriques dans les espaces a courbure constante"
+    authors:
+      - "Elie Cartan"
+    type: "paper"
+    location: "Annali di Matematica Pura ed Applicata (4) 17 (1938), 177-191"
+    relationship: "background"
+    note: "Classical source of the isoparametric cubic polynomial sqrt(6) tr(X^3) on traceless 3x3 real symmetric matrices used in the affirmative n <= 2 companion theorem."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof of (1) the real-valued C^infinity Morse-Sard
+    theorem on arbitrary open subsets of R^D, (2) smoothness and skew-symmetry
+    of the Gram-Schmidt retraction and O(6)-invariant apolar orthogonality,
+    (3) the sharp unit-sphere bound and 18-point maximizing orbit for the
+    normalized complex Hesse pencil on R^6 for t >= 30, (4) non-existence of an
+    isometrically universal sphere-bounded homogeneous cubic polynomial F in
+    B_{3, N} for every n >= 6 and negative resolution of MathOverflow 370517,
+    and (5) existence of an explicit universal sphere-bounded cubic polynomial
+    F in B_{3, 7} for every n <= 2. The exact cubic threshold
+    n_*(3) in {3, 4, 5, 6} remains open and is discussed transparently.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 75 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 370517; formalized directly over four fine-grained Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the complex Hesse pencil first-order Stiefel rigidity and Cartan cubic n <= 2 universality proofs, wrote Mathoverflow370517.lean, and prepared paper/mathoverflow_370517.tex."
+
+fidelity:
+  divergences: >-
+    None. IsBoundedHomog 3 n f encodes real homogeneous degree-3 polynomials
+    f in MvPolynomial (Fin n) R satisfying |eval x f| <= 1 for all unit vectors
+    x in EuclideanSpace R (Fin n), linear isometries are modeled verbatim as
+    EuclideanSpace R (Fin n) ->_li[R] EuclideanSpace R (Fin N) matching the
+    proposer's explicit norm-preserving linear map condition, and
+    mathoverflow_370517 disproves the universal quantifier over n (via n = 6,
+    extended to all n >= 6 in not_exists_universal_cubic and contrasted with
+    all n <= 2 in exists_universal_cubic_le_two).
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all three exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), verbatim fidelity audit against MathOverflow question 370517, and programmatic declaration-level alignment check against paper/mathoverflow_370517.tex."
+
+alignment:
+  namespace: "Mathoverflow370517"
+  statements:
+    - source: "Corollary 1.2 (paper/mathoverflow_370517.tex); negative answer to MathOverflow 370517"
+      lean: "Mathoverflow370517.mathoverflow_370517"
+      module: "Mathoverflow370517"
+      status: "proved"
+      note: "Disproves the existence, for every dimension n, of N and a sphere-bounded homogeneous cubic polynomial F in B_{3, N} representing every f in B_{3, n} via a Euclidean linear isometry U : R^n -> R^N."
+    - source: "Theorem 1.1 (paper/mathoverflow_370517.tex); non-existence of universal sphere-bounded cubics for all n >= 6"
+      lean: "Mathoverflow370517.not_exists_universal_cubic"
+      module: "Mathoverflow370517"
+      status: "proved"
+      note: "Proves that for every integer n >= 6, there exist no N and F in B_{3, N} representing every f in B_{3, n} via a linear isometry U : R^n -> R^N."
+    - source: "Theorem 1.3 (paper/mathoverflow_370517.tex); affirmative universal sphere-bounded cubic for all n <= 2"
+      lean: "Mathoverflow370517.exists_universal_cubic_le_two"
+      module: "Mathoverflow370517"
+      status: "proved"
+      note: "Proves that Cartan's isoparametric cubic F in B_{3, 7} represents every f in B_{3, n} (0 <= n <= 2) via a linear isometry U : R^n -> R^7."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Problem statement sourced from MathOverflow question 370517 (Hans, with clarifying comments by Fedor Nazarov and Fedor Petrov)."

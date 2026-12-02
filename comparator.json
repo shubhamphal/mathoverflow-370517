@@ -1,0 +1,15 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow370517.mathoverflow_370517",
+    "Mathoverflow370517.not_exists_universal_cubic",
+    "Mathoverflow370517.exists_universal_cubic_le_two"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

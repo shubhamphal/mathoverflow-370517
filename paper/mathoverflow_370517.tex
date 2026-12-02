@@ -1,0 +1,610 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cI}{\mathcal{I}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\Real}{\mathrm{Re}}
+\newcommand{\Imag}{\mathrm{Im}}
+\newcommand{\GS}{\mathrm{GS}}
+\newcommand{\St}{\mathrm{St}}
+\newcommand{\Sym}{\mathrm{Sym}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\ap}{\mathrm{ap}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\im}{\mathrm{im}}
+\newcommand{\spn}{\mathrm{span}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\proj}{\mathrm{proj}}
+\newcommand{\so}{\mathfrak{so}}
+
+\title[Non-Existence of Universal Sphere-Bounded Cubic Polynomials]{Non-Existence of Universal Sphere-Bounded Cubic\\Polynomials and a Low-Dimensional Dichotomy}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 46G25, 26B35; Secondary 14H50, 52A21, 58K05}
+\keywords{Homogeneous polynomials on the Euclidean sphere, isometric universality, Hesse pencil, apolar inner product, Stiefel manifold, Morse--Sard theorem, Cartan isoparametric cubic, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+For integers $d, n \ge 0$, let $B_{d,n}$ denote the unit ball of real homogeneous polynomials $f \in \R[x_1,\dots,x_n]_d$ in the uniform norm $\|f\|_{S^{n-1}} = \sup_{\|x\|_2 = 1} |f(x)|$. Motivated by elementary isometric-universal constructions for $d = 1$ and $d = 2$, Hans asked on MathOverflow (Question~370517, August~2020) whether for every $n$ there exist $N$ and a single polynomial $F \in B_{3,N}$ such that every $f \in B_{3,n}$ admits a representation $f = F \circ U$ for some Euclidean linear isometry $U : \R^n \to \R^N$. We answer this question in the negative for every $n \ge 6$, while proving an affirmative answer for every $n \le 2$. Identifying $\R^6 \cong \C^3$, we show that the normalized real Hesse pencil $f_t(z) = 3\sqrt{3}\,(t^2 + 3t + 9)^{-1/2}\,\Real(z_0^3 + z_1^3 + z_2^3 - t z_0 z_1 z_2)$ belongs to $B_{3,6}$ for all $t \ge 30$ and attains $+1$ along an explicit $18$-point orbit on $S^5$. Finite $(\Z/3\Z)^2$ Fourier analysis forces every real quadratic form vanishing on this orbit to be purely Hermitian and hence invariant under multiplication by $\omega = e^{2\pi i/3}$. By first-order contact on $S^{N-1}$ and $O(6)$-invariance, every isometric lift of $f_t$ to $F \in B_{3,N}$ is a critical point of the smooth Stiefel apolar functional, making every value $\|f_t\|_{\ap}^2 = 648(18 + t^2)/(t^2 + 3t + 9)$ ($t \in [30, 39]$) critical and contradicting the Morse--Sard theorem. Conversely, for $n \le 2$, Cartan's isoparametric cubic $F(X, z_5, z_6) = \sqrt{6}\,\tr(X^3)$ on $\Sym_3^0(\R) \oplus \R^2$ lies in $B_{3,7}$ and represents every $f \in B_{3,n}$ isometrically. All results, including a self-contained real-valued $C^\infty$ Morse--Sard theorem, are formalized in Lean~4 over four Mathlib modules.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Background and main theorems}
+Equip $\R^n$ with its standard Euclidean inner product $\langle x, y \rangle = \sum_{i=1}^n x_i y_i$, norm $\|x\| = \langle x, x \rangle^{1/2}$, and unit sphere $S^{n-1} = \{x \in \R^n : \|x\| = 1\}$ (empty when $n = 0$). For integers $d, n \ge 0$, write $\cH_{d,n} = \R[x_1,\dots,x_n]_d$ for the vector space of real homogeneous polynomials of degree~$d$ in $n$ variables, and define its uniform sphere unit ball (\leandecl{IsBoundedHomog}{43}) by
+\[
+  B_{d,n} = \bigl\{ f \in \cH_{d,n} : |f(x)| \le 1 \text{ for all } x \in S^{n-1} \bigr\}.
+\]
+Call $F \in B_{d,N}$ \emph{isometrically universal} for $B_{d,n}$ if for every $f \in B_{d,n}$ there exists a linear isometry $U : \R^n \to \R^N$ (a linear map with $\|Ux\| = \|x\|$ for all $x \in \R^n$) such that $f(x) = F(Ux)$ for all $x \in \R^n$. Geometrically, isometric universality asks whether the compact convex body $B_{d,n}$ is covered by the linear-isometric slices $U^* F$ of one ambient polynomial $F \in B_{d,N}$ as $U$ varies over the Stiefel manifold $\St(n, N)$.
+
+For degrees $d \le 2$, isometrically universal polynomials exist in every dimension~$n$:
+\begin{itemize}
+\item For $d = 1$, $N = n + 1$ and $F(y_1,\dots,y_{n+1}) = y_1$ suffice: if $f(x) = \langle v, x \rangle$ with $\|v\| \le 1$, then $I_n - v v^{\mathsf{T}}$ is positive semidefinite and $U(x) = (\langle v, x \rangle, (I_n - v v^{\mathsf{T}})^{1/2} x) \in \R^{n+1}$ is a linear isometry satisfying $F(Ux) = f(x)$.
+\item For $d = 2$, $N = 2n$ and $F(y, w) = \sum_{j=1}^n (y_j^2 - w_j^2)$ suffice (or $N = 3n$ by appending $n$ silent coordinates): diagonalizing $f(x) = \langle Ax, x \rangle \in B_{2,n}$ as $A = Q^{\mathsf{T}} \diag(\lambda_1,\dots,\lambda_n) Q$ with $\lambda_j \in [-1, 1]$ and setting $y_j(x) = \sqrt{(1 + \lambda_j)/2}\,(Qx)_j$ and $w_j(x) = \sqrt{(1 - \lambda_j)/2}\,(Qx)_j$ yields $\|y(x)\|^2 + \|w(x)\|^2 = \|x\|^2$ and $F(y(x), w(x)) = f(x)$.
+\end{itemize}
+
+On August~31, 2020 (revised September~3, 2020, after comments by F.~Nazarov and F.~Petrov clarifying the linear-isometry condition and the $d = 1$ construction), Hans~\cite{Hans2020} posed MathOverflow Question~370517: for degree $d = 3$ and every $n$, do there exist $N$ and an isometrically universal cubic polynomial $F \in B_{3,N}$ for $B_{3,n}$?
+
+Unlike degrees $1$ and $2$, where spectral diagonalization decouples $B_{d,n}$ into univariate summands, the unit ball $B_{d,n}$ for $d \ge 3$ displays rich analytic, convex-algebraic, and arithmetic rigidity; see Kellogg~\cite{Kellogg1928}, Banach~\cite{Banach1938}, Reznick~\cite{Reznick1992}, Defant and Floret~\cite{DefantFloret1993}, Mu\~noz, Sarantopoulos, and Tonge~\cite{MunozSarantopoulosTonge1999}, Nesterov~\cite{Nesterov2003}, Blekherman~\cite{Blekherman2006}, and Scheiderer~\cite{Scheiderer2018}. (Purely algebraic universality of high-rank cubic forms under \emph{arbitrary} linear pullbacks, as in Kazhdan and Ziegler~\cite{KazhdanZiegler2020}, allows unbounded operator norm and is elementary on finite-dimensional $\cH_{3,n}$; the crux of~\cite{Hans2020} is the simultaneous norm bound $\|F\|_{S^{N-1}} \le 1$ and isometric constraint $U \in \St(n, N)$.) Whereas extreme rays of $B_{2,n}$ decompose into finitely many $O(n)$-orbits, once $n$ is large enough the boundary $\partial B_{3,n}$ contains continuous one-parameter families of pairwise non-isometric forms with \emph{overdetermined first-order contact orbits}.
+
+Our first main result constructs such a family explicitly in dimension $n = 6$ via the real part of the classical Hesse pencil~\cite{Hesse1844,ArtebaniDolgachev2009} on $\C^3 \cong \R^6$, refuting isometric universality for every $n \ge 6$ and every ambient dimension~$N$.
+
+\begin{theorem}[Non-existence of universal sphere-bounded cubics for $n \ge 6$; \leandecl{not\_exists\_universal\_cubic}{5107}]\label{thm:nonexist}
+For every integer $n \ge 6$, there do not exist an integer $N \ge 0$ and a homogeneous cubic polynomial $F \in B_{3,N}$ such that for every $f \in B_{3,n}$ there is a linear isometry $U : \R^n \to \R^N$ satisfying $f(x) = F(Ux)$ for all $x \in \R^n$.
+\end{theorem}
+
+\begin{corollary}[Negative resolution of MathOverflow Question~370517; \leandecl{mathoverflow\_370517}{5095}]\label{cor:mo370517}
+It is false that for every integer $n \ge 0$ there exist $N \ge 0$ and $F \in B_{3,N}$ such that every $f \in B_{3,n}$ admits a linear isometry $U : \R^n \to \R^N$ with $f = F \circ U$.
+\end{corollary}
+
+One might suspect isometric universality for cubics to fail already at $n = 2$, because $\dim \cH_{3,2} = 4$ and $B_{3,2} / O(2)$ already exhibits a continuous boundary beyond the Chebyshev cubic $\Real(z^3) = x_0^3 - 3 x_0 x_1^2$. Our second main theorem shows that the opposite occurs: isometric universality holds for every $n \le 2$, realized in ambient dimension $N = 7$ by Cartan's isoparametric cubic~\cite{Cartan1938} on the five-dimensional space $\Sym_3^0(\R)$ of traceless real symmetric $3 \times 3$ matrices plus two silent coordinates.
+
+\begin{theorem}[Existence of a universal sphere-bounded cubic for $n \le 2$; \leandecl{exists\_universal\_cubic\_le\_two}{5120}]\label{thm:exist}
+Define $F \in \R[z_0, z_1, z_2, z_3, z_4, z_5, z_6]_3$ (\leandecl{cartanCubic}{3918}) by
+\begin{equation}\label{eq:cartan}
+  F(z) = z_0^3 + \frac{3}{2}\,z_0(z_2^2 + z_3^2) - 3 z_0(z_1^2 + z_4^2)
+    + \frac{3\sqrt{3}}{2}\bigl(z_1(z_2^2 - z_3^2) + 2 z_2 z_3 z_4\bigr).
+\end{equation}
+Then $F \in B_{3,7}$, and for every integer $0 \le n \le 2$ and every $f \in B_{3,n}$ there exists a linear isometry $U : \R^n \to \R^7$ such that $f(x) = F(Ux)$ for all $x \in \R^n$. Moreover, every $f \in B_{3,2}$ with $\|f\|_{S^1} = 1$ admits a linear-isometric pullback from the $5$-variable truncation $F|_{z_5 = z_6 = 0} \in B_{3,5}$.
+\end{theorem}
+
+Together, Theorems~\ref{thm:nonexist} and~\ref{thm:exist} reveal a genuine dimensional transition for $d = 3$ between $n = 2$ and $n = 6$; Section~\ref{sec:remarks} discusses the remaining threshold $n_*(3) \in \{3, 4, 5, 6\}$, higher degrees $d \ge 4$, and approximate universality.
+
+\subsection{Proof architecture}
+From Section~\ref{sec:stiefel} onward we use $0$-based coordinates on $\R^n$ and $\C^3$, matching the Lean~4 formalization. The proof combines four self-contained components:
+\begin{enumerate}
+\item \emph{Stiefel apolar functional and first-order contact} (Sections~\ref{sec:sard}--\ref{sec:stiefel}). For any $F \in B_{3,N}$, composing $F$ with the smooth Gram--Schmidt retraction $\GS : \cI_{6,N} \to \St(6, N)$ on linearly independent $6$-frames and taking the squared $O(6)$-invariant third-polarization apolar norm defines a smooth functional $\Phi_F \in C^\infty(\cI_{6,N}, \R)$. At an orthonormal frame $L_0$ lifting $f = F \circ U$, every first variation of $F \circ U$ splits into an $\so(6)$ tangential derivation (apolar-orthogonal to $f$) plus a sum $\sum_{k=0}^{N-1} \ell_k Q_k$, where $\ell_k$ is linear and $Q_k(x) = DF(Ux)[\xi_k]$ ($\xi_k \in (\im\,U)^\perp$) vanishes at every $v \in S^5$ with $f(v) = 1$.
+\item \emph{Normalized complex Hesse pencil} (Section~\ref{sec:hesse}). Writing $z_j = x_{2j} + i x_{2j+1}$, $\omega = e^{2\pi i/3}$, $S(z) = z_0^3 + z_1^3 + z_2^3$, and $P(z) = z_0 z_1 z_2$, we establish $|S - tP|^2 \le (t^2 + 3t + 9)/27$ on $S^5$ for all $t \ge 30$ via the Hesse factorization $D = S - 3P$ and an explicit three-term complex square proving $33|P|^2 - 2\,\Real(S\overline{P}) \le 4/3$, and exhibit two $9$-point $(\Z/3\Z)^2$-orbits $\{v^\pm_{a,b}\} \subset S^5$ on which $f_t = 1$.
+\item \emph{Finite Fourier rigidity and Morse--Sard} (Section~\ref{sec:main}). Projecting $Q_k(v^\pm_{a,b}) = 0$ onto three $(\Z/3\Z)^2$ Fourier modes yields $b_0 + 2\omega d_{12} = b_0 + 2\omega^2 d_{12} = 0$ (and cyclically), eliminating all $(2,0) \oplus (0,2)$ terms of $Q_k$ and forcing $Q_k(\omega z) = Q_k(z)$. Cyclic averaging over $\{I, R_\omega, R_\omega^2\} \subset O(6)$ then gives $\langle f_t, \ell_k Q_k \rangle_{\ap} = 0$ and $D\Phi_F(L_0) = 0$. Since $\iota(t) = \|f_t\|_{\ap}^2 = 648(18 + t^2)/(t^2 + 3t + 9)$ spans the non-degenerate interval $[\iota(30), \iota(39)] = [22032/37, 36936/61]$, all points of this interval would be critical values of $\Phi_F$, contradicting the Morse--Sard theorem~\cite{Morse1939,Sard1942,Milnor1965}.
+\item \emph{Cartan cubic universality for $n \le 2$} (Section~\ref{sec:cartan}). Under $\R^5 \cong \Sym_3^0(\R)$, $F(z) = \sqrt{6}\,\tr(M^3)$ lies in $B_{3,7}$ by the spectral identity $S^3 - 54\lambda^2(\lambda^2 - S/2)^2 = \frac{1}{2}(2S - 3\lambda^2)(S - 6\lambda^2)^2 \ge 0$. Rotating a unit-norm $g \in B_{3,2}$ so that $g(1, 0) = 1$ gives $g(s, t) = s^3 + (9\rho - 3) s t^2 + c t^3$ with $\rho \in [0, 1/2]$ and sharp envelope $|c| \le 3\sqrt{3}\,\rho\sqrt{1 - 2\rho}$, matched explicitly by an orthonormal $2$-frame in $\R^5$ and rescaled to arbitrary $M = \mu^3 \in (0, 1]$ using $e_5, e_6$.
+\end{enumerate}
+
+\section{A Self-Contained Real-Valued \texorpdfstring{$C^\infty$}{C-infinity} Morse--Sard Theorem}\label{sec:sard}
+
+To keep both the paper and its Lean~4 formalization entirely self-contained, we prove the Morse--Sard theorem~\cite{Morse1939,Sard1942} for smooth real-valued maps on open subsets of $\R^D$ (\leandecl{Euc}{49}, with standard basis \leandecl{eVec}{51}), following Milnor's inductive stratification~\cite[\S\S2--3]{Milnor1965}. Let $\cL^1$ denote one-dimensional Lebesgue measure on $\R$, and write $D^j g(x)$ for the $j$-th Fr\'echet derivative of $g$ at $x$ with its operator norm. For open $\Omega \subseteq \R^D$, $g \in C^\infty(\Omega, \R)$, and $k \ge 1$, define the $k$-th critical set (\leandecl{critOrder}{224})
+\[
+  C_k(g, \Omega) = \bigl\{ x \in \Omega : D^j g(x) = 0 \text{ for all } 1 \le j \le k \bigr\}.
+\]
+
+\begin{lemma}[Vanishing-jet Taylor bound; \leandecl{taylor\_vanishing\_bound}{138}]\label{lem:taylor}
+Let $U \subseteq \R^D$ be convex, $g \in C^\infty(U, \R)$, $M \ge 0$, and $k \ge 1$, with $\|D^{k+1} g(z)\| \le M$ for all $z \in U$. If $x \in U$ satisfies $D^j g(x) = 0$ for all $1 \le j \le k$, then $|g(y) - g(x)| \le M \|y - x\|^{k+1}$ for every $y \in U$.
+\end{lemma}
+
+\begin{proof}
+We prove by induction on $r \in \{0, 1, \dots, k\}$ that $\|D^{k-r} g(y)\| \le M \|y - x\|^{r+1}$ for all $y \in U$ (\leandecl{taylor\_vanishing\_iteratedFDeriv}{90}; the factor $1/(k+1)!$ is unnecessary here). For $r = 0$, $D^k g(x) = 0$ and the mean value inequality on $[x, y] \subseteq U$ yield $\|D^k g(y)\| = \|D^k g(y) - D^k g(x)\| \le M \|y - x\|$. Assuming the claim for $r < k$, put $p = k - (r + 1) \ge 0$. Every $z \in [x, y]$ satisfies $\|z - x\| \le \|y - x\|$ (\leandecl{norm\_sub\_le\_of\_mem\_segment}{74}) and thus $\|D(D^p g)(z)\| = \|D^{p+1} g(z)\| \le M \|z - x\|^{r+1} \le M \|y - x\|^{r+1}$, so the mean value inequality gives $\|D^p g(y) - D^p g(x)\| \le M \|y - x\|^{r+2}$. For $p \ge 1$ we have $D^p g(x) = 0$; for $p = 0$ ($r = k - 1$), $\|D^0 g(y) - D^0 g(x)\| = |g(y) - g(x)|$.
+\end{proof}
+
+\begin{lemma}[Top critical stratum; \leandecl{volume\_image\_critOrder\_top\_local}{227}]\label{lem:top-crit}
+For every $D \ge 1$, open $\Omega \subseteq \R^D$, and $g \in C^\infty(\Omega, \R)$, one has $\cL^1(g(C_D(g, \Omega))) = 0$.
+\end{lemma}
+
+\begin{proof}
+By second-countability of $\R^D$, it suffices to find around each $x_0 \in S := C_D(g, \Omega)$ a neighborhood $Q$ with $\cL^1(g(S \cap Q)) = 0$ (\leandecl{measure\_image\_null\_of\_locally\_null}{410}). Pick $R > 0$ such that the closed ball $\overline{B}(x_0, R)$ lies in $\Omega$, and set $r = R/(2\sqrt{D}) > 0$. The closed coordinate cube $Q = \{y \in \R^D : |y_i - (x_0)_i| \le r \text{ for all } i\}$ (\leandecl{boxAt}{166}) is convex, compact (\leandecl{isCompact\_boxAt}{169}), a neighborhood of $x_0$ (\leandecl{boxAt\_mem\_nhds}{216}), and contained in $\overline{B}(x_0, R) \subseteq \Omega$ since $\|y - x_0\| \le \sqrt{D}\,r = R/2$ (\leandecl{boxAt\_subset\_ball}{197}). By continuity of $\|D^{D+1} g\|$ on $Q$, choose $M > 0$ with $\|D^{D+1} g(z)\| \le M$ on $Q$.
+
+For each integer $m \ge 1$, divide $Q$ into $m^D$ closed subcubes $Q_\alpha$ ($\alpha \in \{0, \dots, m - 1\}^D$) of side length $2r/m$, each of Euclidean diameter $2r\sqrt{D}/m$. Whenever $S \cap Q_\alpha$ contains a point~$x$, Lemma~\ref{lem:taylor} (with $k = D$) gives $|g(y) - g(x)| \le \delta_m := M(2r\sqrt{D}/m)^{D+1}$ for all $y \in S \cap Q_\alpha$, so $g(S \cap Q_\alpha) \subseteq [g(x) - \delta_m, g(x) + \delta_m]$ has measure at most $2\delta_m$ (trivially so if $S \cap Q_\alpha = \varnothing$). By countable subadditivity,
+\[
+  \cL^1(g(S \cap Q)) \le m^D \cdot 2\delta_m = \frac{2M(2r\sqrt{D})^{D+1}}{m} \longrightarrow 0
+  \qquad (m \to \infty),
+\]
+whence $\cL^1(g(S \cap Q)) = 0$.
+\end{proof}
+
+\begin{theorem}[Real-valued $C^\infty$ Morse--Sard theorem; \leandecl{morse\_sard\_real}{482}]\label{thm:sard}
+For every integer $D \ge 0$, every open set $\Omega \subseteq \R^D$, and every $g \in C^\infty(\Omega, \R)$,
+\[
+  \cL^1\bigl(g(\{x \in \Omega : Dg(x) = 0\})\bigr) = 0.
+\]
+\end{theorem}
+
+\begin{proof}
+Induct on $D$. If $D = 0$, $\R^0$ is a singleton, so the image has at most one point and measure~$0$. Suppose the theorem holds in dimension~$D$, and let $\Omega \subseteq \R^{D+1}$ be open and $g \in C^\infty(\Omega, \R)$. Decompose
+\[
+  \{x \in \Omega : Dg(x) = 0\} = C_1(g, \Omega)
+  \subseteq C_{D+1}(g, \Omega) \cup \bigcup_{k=1}^D \bigl(C_k(g, \Omega) \setminus C_{k+1}(g, \Omega)\bigr),
+\]
+taking the largest $k \le D$ with $x \in C_k(g, \Omega)$ whenever $x \notin C_{D+1}(g, \Omega)$. By Lemma~\ref{lem:top-crit}, $\cL^1(g(C_{D+1}(g, \Omega))) = 0$. By finite subadditivity and second-countability, fix $1 \le k \le D$ and $x_0 \in C_k(g, \Omega) \setminus C_{k+1}(g, \Omega)$; we construct an open neighborhood $U$ of $x_0$ on which the stratum image is null.
+
+Since $D^{k+1} g(x_0) \ne 0$, expanding in the standard basis yields indices $i_0, i_1, \dots, i_k$ with $D^{k+1} g(x_0)(e_{i_0}, e_{i_1}, \dots, e_{i_k}) \ne 0$ (\leandecl{exists\_basis\_tuple\_ne\_zero}{431}). Define $w(x) = D^k g(x)(e_{i_1}, \dots, e_{i_k})$. Then $w \in C^\infty(\Omega, \R)$ (\leandecl{contDiffOn\_eval\_iteratedFDeriv}{449}), $w = 0$ on $C_k(g, \Omega)$, and $\partial_{i_0} w(x_0) = Dw(x_0)[e_{i_0}] = D^{k+1} g(x_0)(e_{i_0}, e_{i_1}, \dots, e_{i_k}) \ne 0$ (\leandecl{fderiv\_eval\_iteratedFDeriv}{462}). Form the straightening map $h : \Omega \to \R^{D+1}$,
+\[
+  h(x) = x + \bigl(w(x) - x_{i_0}\bigr) e_{i_0},
+\]
+so $h(x)_{i_0} = w(x)$ and $h(x)_j = x_j$ for $j \ne i_0$. Wherever $\partial_{i_0} w(x) \ne 0$, the derivative $Dh(x)[v] = v + (Dw(x)[v] - v_{i_0}) e_{i_0}$ is injective (as $Dh(x)[v] = 0$ gives $v_j = 0$ for $j \ne i_0$ and then $v_{i_0}\,\partial_{i_0} w(x) = 0$) and hence a linear isomorphism of $\R^{D+1}$. By the $C^\infty$ inverse function theorem at $x_0$, there exist open neighborhoods $V \subseteq \Omega$ of $x_0$ and $W \subseteq \R^{D+1}$ of $h(x_0)$ on which $h|_V : V \to W$ admits a $C^\infty$ inverse $\psi : W \to V \subseteq \Omega$ (shrinking $W$ so $\partial_{i_0} w(\psi(y)) \ne 0$ on $W$). Set $U = V \cap h^{-1}(W)$.
+
+Let $\iota_{i_0} : \R^D \to \R^{D+1}$ insert $0$ in coordinate $i_0$. Then $\Omega' = \iota_{i_0}^{-1}(W) \subseteq \R^D$ is open and $g' = g \circ \psi \circ \iota_{i_0} \in C^\infty(\Omega', \R)$. Every $x \in (C_k(g, \Omega) \setminus C_{k+1}(g, \Omega)) \cap U$ satisfies $h(x)_{i_0} = w(x) = 0$, so $h(x) = \iota_{i_0}(y)$ for a unique $y \in \Omega'$ with $\psi(\iota_{i_0}(y)) = x$, $g'(y) = g(x)$, and $Dg'(y) = Dg(x) \circ D(\psi \circ \iota_{i_0})(y) = 0$ (since $k \ge 1$). Thus $g((C_k(g, \Omega) \setminus C_{k+1}(g, \Omega)) \cap U) \subseteq g'(\{y \in \Omega' : Dg'(y) = 0\})$, which is $\cL^1$-null by the induction hypothesis.
+\end{proof}
+
+\section{Gram--Schmidt Retraction, Apolarity, and First-Order Contact}\label{sec:stiefel}
+
+\subsection{The smooth Gram--Schmidt retraction}
+For $n, N \ge 0$, let $\cF_{n,N} = (\R^N)^n$ denote the space of $n$-frames $L = (L_0, \dots, L_{n-1})$ in $\R^N$, identified with $\R^{nN}$ via the continuous linear equivalence \leandecl{frameEquiv}{801}, and let $\cI_{n,N} \subseteq \cF_{n,N}$ (\leandecl{indepFrames}{963}) be the subset of linearly independent $n$-frames. Define $\widetilde{\GS}_i, \GS_i : \cF_{n,N} \to \R^N$ recursively for $0 \le i < n$ (\leandecl{gsStep}{830}, \leandecl{gsRaw}{821}) by
+\[
+  \widetilde{\GS}_i(L) = L_i - \sum_{j < i} \langle L_i, \GS_j(L) \rangle\,\GS_j(L), \qquad
+  \GS_i(L) = \|\widetilde{\GS}_i(L)\|^{-1}\,\widetilde{\GS}_i(L)
+\]
+(with the total convention $0^{-1} = 0$, never invoked on $\cI_{n,N}$).
+
+\begin{lemma}[Smoothness and skew-symmetry of Gram--Schmidt]\label{lem:gs}
+For all $n, N \ge 0$:
+\begin{enumerate}
+\item For every $L \in \cI_{n,N}$, $(\GS_0(L), \dots, \GS_{n-1}(L))$ is orthonormal (\leandecl{gsRaw\_orthonormal}{881}).
+\item If $L_0 \in \cF_{n,N}$ is orthonormal, then $\GS(L_0) = L_0$ (\leandecl{gsRaw\_eq\_self\_of\_orthonormal}{929}).
+\item $\cI_{n,N}$ is open in $\cF_{n,N}$ (\leandecl{isOpen\_indepFrames}{966}), and $\GS_i \in C^\infty(\cI_{n,N}, \R^N)$ for all $0 \le i < n$ (\leandecl{contDiffOn\_gsRaw}{969}).
+\item If $L_0 \in \cF_{n,N}$ is orthonormal, $H \in \cF_{n,N}$, and $V_i = D(\GS_i)(L_0)[H]$, then $\langle V_i, (L_0)_j \rangle + \langle (L_0)_i, V_j \rangle = 0$ for all $0 \le i, j < n$ (\leandecl{gsRaw\_fderiv\_skew}{997}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For $L \in \cI_{n,N}$, strong induction on $i$ yields $\GS_j(L) \in \spn\{L_0, \dots, L_{i-1}\}$ for all $j < i$ (\leandecl{gsRaw\_mem\_span}{841}), hence $\widetilde{\GS}_i(L) \ne 0$ (\leandecl{gsStep\_ne\_zero}{859}), $\|\GS_i(L)\| = 1$, and $\langle \GS_i(L), \GS_j(L) \rangle = 0$ for $j < i$, giving~(1); if $L_0$ is orthonormal, $\widetilde{\GS}_i(L_0) = (L_0)_i$ has unit norm by induction, giving~(2). For~(3), $\cI_{0,N} = \cF_{0,N}$ is open, while for $n \ge 1$ and $L_0 \in \cI_{n,N}$ compactness of $S^{n-1}$ gives $\delta > 0$ with $\|\sum_i c_i (L_0)_i\| \ge \delta \|c\|$ for all $c \in \R^n$; if $\max_i \|L_i - (L_0)_i\| < \delta/(2(n + 1))$, then $\|\sum_i c_i (L_i - (L_0)_i)\| \le \frac{\delta}{2}\|c\|$ by Cauchy--Schwarz, so $L \in \cI_{n,N}$. Because $v \mapsto \|v\|^{-1} = \langle v, v \rangle^{-1/2}$ is smooth on $\R^N \setminus \{0\}$ (\leandecl{contDiffOn\_inv\_norm}{944}) and $\widetilde{\GS}_i \ne 0$ on $\cI_{n,N}$, strong induction yields $\GS_i \in C^\infty(\cI_{n,N}, \R^N)$. For~(4), differentiating the locally constant identity $\tau \mapsto \langle \GS_i(L_0 + \tau H), \GS_j(L_0 + \tau H) \rangle = \delta_{ij}$ at $\tau = 0$ and applying~(2) gives $\langle V_i, (L_0)_j \rangle + \langle (L_0)_i, V_j \rangle = 0$.
+\end{proof}
+
+\subsection{Polarization and the \texorpdfstring{$O(6)$}{O(6)}-invariant apolar inner product}
+On $\R^6$ with standard orthonormal basis $e_0, \dots, e_5$, call $p : \R^6 \to \R$ a \emph{cubic function} (\leandecl{IsCubicFn}{1195}) if $p(x) = \sum_{i,j,l=0}^5 c_{ijl}\,x_i x_j x_l$ for some real tensor $(c_{ijl})$. Every $f \in \cH_{3,6}$, evaluated on $\R^6$ via \leandecl{evalEuc}{1040}, defines a smooth cubic function (\leandecl{contDiff\_evalEuc}{1058}, \leandecl{isCubicForm\_of\_homog3}{1129}, \leandecl{isCubicFn\_evalEuc}{1199}). Define its third polarization (\leandecl{polar3}{1203}) and apolar form (\leandecl{apolar}{1275}, \leandecl{apolarNormSq}{1279}) by
+\begin{align*}
+  P_3(p)(u, v, w) &= p(u + v + w) - p(u + v) - p(u + w) - p(v + w) + p(u) + p(v) + p(w) - p(0), \\
+  \langle p, q \rangle_{\ap} &= \sum_{i,j,l=0}^5 P_3(p)(e_i, e_j, e_l)\,P_3(q)(e_i, e_j, e_l),
+  \qquad \|p\|_{\ap}^2 = \langle p, p \rangle_{\ap}.
+\end{align*}
+On each monomial $m_{abc}(x) = x_a x_b x_c$, $P_3(m_{abc})(u, v, w) = \sum_{\sigma \in S_3} u_{\sigma(a)} v_{\sigma(b)} w_{\sigma(c)}$ (\leandecl{polar3\_monomial}{1206}), so $P_3(p)$ is symmetric and trilinear for every cubic function~$p$ (with $P_3(p)(e_i, e_j, e_l) = \partial_i \partial_j \partial_l p$), and $\langle \cdot, \cdot \rangle_{\ap}$ is symmetric and bilinear (\leandecl{apolar\_comm}{1282}, \leandecl{apolar\_add\_right}{1285}, \leandecl{apolar\_smul\_right}{1292}).
+
+\begin{lemma}[$O(6)$-invariance and $\so(6)$-orthogonality]\label{lem:apolar}
+Let $p, q : \R^6 \to \R$ be cubic functions.
+\begin{enumerate}
+\item For every $R \in O(6)$, $\langle p \circ R, q \circ R \rangle_{\ap} = \langle p, q \rangle_{\ap}$ (\leandecl{apolar\_comp\_linearIsometryEquiv}{1345}).
+\item For every skew-symmetric matrix $A = (A_{ij})_{i,j=0}^5$ ($A_{ij} + A_{ji} = 0$), one has
+\[
+  \Bigl\langle p,\, x \mapsto Dp(x)\Bigl[\sum_{i,j=0}^5 A_{ji} x_i e_j\Bigr] \Bigr\rangle_{\ap} = 0
+  \qquad (\text{\leandecl{apolar\_skew\_deriv\_zero}{1594}}).
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Write $Re_i = \sum_{a=0}^5 M_{ai} e_a$; then $\sum_{i=0}^5 M_{ai} M_{a'i} = \langle R^{\mathsf{T}} e_a, R^{\mathsf{T}} e_{a'} \rangle = \delta_{aa'}$ (\leandecl{orth\_matrix\_row\_sum}{1316}). Using $P_3(p \circ R)(e_i, e_j, e_l) = P_3(p)(Re_i, Re_j, Re_l)$, expanding all arguments in $\{e_a\}$ by trilinearity (\leandecl{polar3\_sym\_tensor}{1213}), and summing over $i, j, l$ collapses the three matrix contractions to $\sum_{a,b,c} P_3(p)(e_a, e_b, e_c) P_3(q)(e_a, e_b, e_c) = \langle p, q \rangle_{\ap}$.
+
+(2) Skew-symmetry gives $\sum_{i,j} A_{ji} x_i e_j = \sum_{r \ne s} \frac{1}{2} A_{sr}(x_r e_s - x_s e_r)$, so by bilinearity it suffices to show $\langle p, \delta_{r,s} p \rangle_{\ap} = 0$ for $r \ne s$, where $(\delta_{r,s} p)(x) = Dp(x)[x_r e_s - x_s e_r]$. For $\tau \in \R$, the rational plane rotation $R_\tau \in O(6)$ (\leandecl{planeRot}{1499}) sending $(x_r, x_s)$ to $\bigl(\frac{1 - \tau^2}{1 + \tau^2} x_r - \frac{2\tau}{1 + \tau^2} x_s,\, \frac{2\tau}{1 + \tau^2} x_r + \frac{1 - \tau^2}{1 + \tau^2} x_s\bigr)$ and fixing the remaining four coordinates satisfies $\phi(\tau) := \|p \circ R_\tau\|_{\ap}^2 = \|p\|_{\ap}^2$ by~(1) and $\frac{d}{d\tau}\big|_{\tau=0} R_\tau x = 2(x_r e_s - x_s e_r)$, so $0 = \phi'(0) = 4\langle p, \delta_{r,s} p \rangle_{\ap}$.
+\end{proof}
+
+\subsection{First-order normal contact}
+
+\begin{lemma}[Vanishing of normal derivatives at sphere maxima; \leandecl{normal\_fderiv\_zero\_at\_max}{2932}]\label{lem:contact}
+If $F \in B_{3,N}$, $v \in S^{N-1}$ satisfies $F(v) = 1$, and $\xi \in \R^N$ satisfies $\langle v, \xi \rangle = 0$, then $DF(v)[\xi] = 0$.
+\end{lemma}
+
+\begin{proof}
+For every $s \in \R$, $\|v + s\xi\|^2 = 1 + s^2\|\xi\|^2 > 0$. Setting $u_s = \|v + s\xi\|^{-1}(v + s\xi) \in S^{N-1}$, degree-$3$ homogeneity (\leandecl{evalEuc\_smul}{1043}) and $F(u_s) \le |F(u_s)| \le 1$ give $\varphi(s) := F(v + s\xi) = \|v + s\xi\|^3 F(u_s) \le (1 + s^2\|\xi\|^2)^{3/2} =: \psi(s)$, with equality $\varphi(0) = 1 = \psi(0)$. Thus $\psi - \varphi \ge 0$ attains a global minimum at $s = 0$; since $\psi'(0) = 0$ and $\varphi'(0) = DF(v)[\xi]$, we obtain $DF(v)[\xi] = 0$.
+\end{proof}
+
+\section{Sharp Sphere Norm and Extremal Orbit of the Complex Hesse Pencil}\label{sec:hesse}
+
+Identify $\R^6$ with $\C^3$ via the $\R$-linear isometry $z = (z_0, z_1, z_2) = (x_0 + i x_1, x_2 + i x_3, x_4 + i x_5)$ (\leandecl{toC3}{1846}, \leandecl{fromC3}{1851}), satisfying $\|x\|^2 = |z_0|^2 + |z_1|^2 + |z_2|^2$ (\leandecl{normSq\_toC3\_sum}{1869}). Put $\omega = -\frac{1}{2} + i\frac{\sqrt{3}}{2}$ (\leandecl{omegaC}{1784}), so $|\omega|^2 = 1$, $\omega^3 = 1$, $1 + \omega + \omega^2 = 0$, and $\bar{\omega} = \omega^2$. Coordinatewise multiplication $R_\omega(z_0, z_1, z_2) = (\omega z_0, \omega z_1, \omega z_2)$ defines an orthogonal map $R_\omega \in O(6)$ (\leandecl{omegaRot}{1881}) with $x + R_\omega x + R_\omega^2 x = 0$ (\leandecl{omegaRot\_sum\_zero}{1928}).
+
+Set $p_1(x) = \Real(z_0^3 + z_1^3 + z_2^3) = \sum_{m=0}^2 (x_{2m}^3 - 3 x_{2m} x_{2m+1}^2)$ (\leandecl{hesseP1}{1952}) and $p_2(x) = \Real(z_0 z_1 z_2) = x_0 x_2 x_4 - x_0 x_3 x_5 - x_1 x_2 x_5 - x_1 x_3 x_4$ (\leandecl{hesseP2}{1957}). For $t \in \R$, define the normalized real Hesse cubic $f_t \in \cH_{3,6}$ (\leandecl{hesseScale}{1963}, \leandecl{hessePoly}{1966}, \leandecl{isHomogeneous\_hessePoly}{2005}) by
+\begin{equation}\label{eq:hesse}
+  f_t(x) = \frac{3\sqrt{3}}{\sqrt{t^2 + 3t + 9}}\bigl(p_1(x) - t\,p_2(x)\bigr)
+         = \frac{3\sqrt{3}}{\sqrt{t^2 + 3t + 9}}\,\Real(z_0^3 + z_1^3 + z_2^3 - t z_0 z_1 z_2).
+\end{equation}
+Since $\omega^3 = 1$, we have $f_t \circ R_\omega = f_t$ (\leandecl{evalEuc\_hessePoly\_omegaRot}{2034}).
+
+\begin{lemma}[Hesse factorization bound; \leandecl{hesse\_factor\_normSq\_le}{2056}]\label{lem:hesse-fac}
+For all $z_0, z_1, z_2 \in \C$ with $|z_0|^2 + |z_1|^2 + |z_2|^2 = 1$, one has $|z_0^3 + z_1^3 + z_2^3 - 3 z_0 z_1 z_2|^2 \le 1$.
+\end{lemma}
+
+\begin{proof}
+Set $A = z_0 + z_1 + z_2$, $B = z_0 + \omega z_1 + \omega^2 z_2$, and $C = z_0 + \omega^2 z_1 + \omega z_2$. From $1 + \omega + \omega^2 = 0$ one checks $z_0^3 + z_1^3 + z_2^3 - 3 z_0 z_1 z_2 = ABC$ and $|A|^2 + |B|^2 + |C|^2 = 3(|z_0|^2 + |z_1|^2 + |z_2|^2) = 3$. By the three-variable arithmetic--geometric mean inequality $a b c \le ((a + b + c)/3)^3$ for $a, b, c \ge 0$ (\leandecl{am\_gm\_three}{2050}), $|ABC|^2 = |A|^2 |B|^2 |C|^2 \le 1$.
+\end{proof}
+
+\begin{lemma}[Phase-elimination inequality; \leandecl{complex\_three\_square\_ineq}{2090}]\label{lem:phase}
+For all $z_0, z_1, z_2 \in \C \setminus \{0\}$, setting $X = |z_0|^2$, $Y = |z_1|^2$, $Z = |z_2|^2$, and $P = z_0 z_1 z_2$, one has
+\[
+  -2\,\Real\bigl((z_0^3 + z_1^3 + z_2^3)\overline{P}\bigr)
+  \le \frac{X^2 Y^2}{Z} + \frac{X^2 Z^2}{Y} + \frac{Y^2 Z^2}{X}.
+\]
+\end{lemma}
+
+\begin{proof}
+Put $r_j = |z_j| > 0$, so $|P| = r_0 r_1 r_2 > 0$. The unit complex numbers $u = P/|P|$ and $v_j = z_j^3/r_j^3$ satisfy $v_0 v_1 v_2 = u^3$, hence $v_0 \overline{u^2 \overline{v_1}} = v_0 v_1 \bar{u}^2 = u \overline{v_2}$. Define
+\[
+  W = \frac{XY}{r_2}\,u + \frac{XZ}{r_1}\,v_0 + \frac{YZ}{r_0}\,u^2 \overline{v_1}.
+\]
+Because $\frac{XY}{r_2}\frac{XZ}{r_1} = r_0^3 |P|$, $\frac{XY}{r_2}\frac{YZ}{r_0} = r_1^3 |P|$, and $\frac{XZ}{r_1}\frac{YZ}{r_0} = r_2^3 |P|$, while $\Real(u \overline{v_0}) = \Real(v_0 \bar{u})$, $\Real(u \overline{u^2 \overline{v_1}}) = \Real(v_1 \bar{u})$, and $\Real(v_0 \overline{u^2 \overline{v_1}}) = \Real(v_2 \bar{u})$, expanding $0 \le |W|^2$ yields
+\[
+  0 \le \frac{X^2 Y^2}{Z} + \frac{X^2 Z^2}{Y} + \frac{Y^2 Z^2}{X}
+    + 2\,\Real\bigl((z_0^3 + z_1^3 + z_2^3)\overline{P}\bigr). \qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Sphere bound for the Hesse pencil; \leandecl{isBoundedHomog\_hessePoly}{2246}]\label{prop:hesse-bound}
+For every real $t \ge 30$, one has $f_t \in B_{3,6}$.
+\end{proposition}
+
+\begin{proof}
+Let $x \in S^5$ correspond to $z = (z_0, z_1, z_2) \in \C^3$ with $X + Y + Z = 1$ ($X = |z_0|^2$, $Y = |z_1|^2$, $Z = |z_2|^2$). Put $S = z_0^3 + z_1^3 + z_2^3$, $P = z_0 z_1 z_2$, $D = S - 3P$, $r = |P|^2 = XYZ \in [0, 1/27]$ (by three-variable AM--GM), and $s = t - 3 \ge 27$. By Lemma~\ref{lem:hesse-fac}, $|D|^2 \le 1$.
+
+We verify that $33 r - 2\,\Real(S\overline{P}) \le 4/3$:
+\begin{itemize}
+\item If $r \le 1/36$, then $|S| \le X^{3/2} + Y^{3/2} + Z^{3/2} \le X + Y + Z = 1$ and $|P| = \sqrt{r} \le 1/6$, so $-2\,\Real(S\overline{P}) \le 2|S||P| \le 1/3$ and $33 r - 2\,\Real(S\overline{P}) \le \frac{33}{36} + \frac{1}{3} = \frac{5}{4} < \frac{4}{3}$.
+\item If $r > 1/36$, then $z_0, z_1, z_2 \ne 0$. Set $q = XY + XZ + YZ \in [0, 1/3]$ (from $1 - 3q = \frac{1}{2}((X - Y)^2 + (Y - Z)^2 + (Z - X)^2) \ge 0$). Since $X^3 Y^3 + X^3 Z^3 + Y^3 Z^3 = q^3 - 3qr + 3r^2$ and
+\[
+  \Bigl(\frac{1}{27} - r\Bigr) - (q^3 - 3qr)
+  = \Bigl(\frac{1}{3} - q\Bigr)\Bigl(\frac{1}{9} + \frac{q}{3} + q^2 - 3r\Bigr) \ge 0
+\]
+(as $r \le 1/27$ forces $1/9 - 3r \ge 0$), Lemma~\ref{lem:phase} gives $-2\,\Real(S\overline{P}) \le (1/27 - r + 3r^2)/r$, hence
+\[
+  \frac{4}{3} - \bigl(33 r - 2\,\Real(S\overline{P})\bigr)
+  \ge \frac{4}{3} - 33 r - \frac{1/27 - r + 3r^2}{r}
+  = \frac{(1 - 27r)(36r - 1)}{27r} \ge 0.
+\]
+\end{itemize}
+Expanding $|S - tP|^2 = |D - sP|^2 = |D|^2 - 2s\,\Real(S\overline{P}) + (s^2 + 6s)r$ and substituting $t = s + 3$ now gives
+\[
+  |S - tP|^2 - \frac{t^2 + 3t + 9}{27}
+  = (|D|^2 - 1) + s\Bigl[\Bigl(33 r - 2\,\Real(S\overline{P}) - \frac{4}{3}\Bigr)
+    + (s - 27)\Bigl(r - \frac{1}{27}\Bigr)\Bigr] \le 0,
+\]
+and therefore $|f_t(x)| \le 3\sqrt{3}\,(t^2 + 3t + 9)^{-1/2}\,|S - tP| \le 1$ (\leandecl{evalEuc\_hessePoly}{2024}).
+\end{proof}
+
+\begin{remark}\label{rem:t-range}
+The exact norm $\|f_t\|_{S^5} = 1$ in fact holds for all $t \ge 3$ (whereas $\|p_1 - t p_2\|_{S^5} = 1$ for $0 \le t \le 3$, attained at $(1, 0, 0)$); restricting to $t \ge 30$ yields the purely algebraic decomposition above.
+\end{remark}
+
+\begin{proposition}[$18$-point extremal orbit on $S^5$; \leandecl{exists\_hesse\_extremal\_orbit}{2484}]\label{prop:orbit}
+For every real $t > 0$, there is $u \in \C$ with $|u| = 1$ such that for all $a, b \in \{0, 1, 2\}$, the points $v^+_{a,b}$ and $v^-_{a,b}$ (\leandecl{orbitPtPlus}{2468}, \leandecl{orbitPtMinus}{2476}) given by
+\[
+  v^+_{a,b} = \frac{1}{\sqrt{3}}\bigl(\omega^a u,\, \omega^b u,\, \omega^{(4 - a - b) \bmod 3} u\bigr), \qquad
+  v^-_{a,b} = \frac{1}{\sqrt{3}}\bigl(\omega^a \bar{u},\, \omega^b \bar{u},\, \omega^{(5 - a - b) \bmod 3} \bar{u}\bigr)
+\]
+lie in $S^5$ and satisfy $f_t(v^+_{a,b}) = f_t(v^-_{a,b}) = 1$.
+\end{proposition}
+
+\begin{proof}
+Put $w = 3 - t\omega = (3 + t/2) - i\frac{\sqrt{3}}{2} t$ and $\Delta = \sqrt{t^2 + 3t + 9} > 0$, so $|w|^2 = \Delta^2$ and $\zeta = \bar{w}/\Delta$ lies on the unit circle with $\Real(\zeta) = (3 + t/2)/\Delta \in (0, 1)$ and $\Imag(\zeta) = \sqrt{3}\,t/(2\Delta) > 0$. By the intermediate value theorem applied to $\tau(c) = 4c^3 - 3c$ on $[1/2, 1]$ (where $\tau(1/2) = -1$ and $\tau(1) = 1$), choose $c \in (1/2, 1)$ with $4c^3 - 3c = \Real(\zeta)$ and set $u = c + i\sqrt{1 - c^2}$ (\leandecl{exists\_unit\_cube\_root}{2419}). Then $|u| = 1$, $\Real(u^3) = \Real(\zeta)$, and $\Imag(u^3) = \sqrt{1 - c^2}\,(4c^2 - 1) > 0$; from $|u^3|^2 = 1 = |\zeta|^2$ and $\Imag(\zeta) > 0$ we get $u^3 = \zeta$ and $w u^3 = w\bar{w}/\Delta = \Delta$.
+
+For any $a, b \in \{0, 1, 2\}$, each entry of $v^\pm_{a,b}$ has squared modulus $1/3$, so $\|v^\pm_{a,b}\| = 1$ (\leandecl{norm\_fromC3\_sq}{1876}). Writing $c_+ = (4 - a - b) \bmod 3$ and $c_- = (5 - a - b) \bmod 3$, we have $\omega^{a + b + c_+} = \omega$ and $\omega^{a + b + c_-} = \omega^2 = \bar{\omega}$ (\leandecl{omegaC\_pow\_mod3}{1827}), whence
+\[
+  S(v^+_{a,b}) - t P(v^+_{a,b}) = \frac{w u^3}{3\sqrt{3}} = \frac{\Delta}{3\sqrt{3}}, \qquad
+  S(v^-_{a,b}) - t P(v^-_{a,b}) = \frac{\overline{w u^3}}{3\sqrt{3}} = \frac{\Delta}{3\sqrt{3}},
+\]
+giving $f_t(v^+_{a,b}) = f_t(v^-_{a,b}) = 1$.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:nonexist} and Corollary~\ref{cor:mo370517}}\label{sec:main}
+
+\subsection{Finite \texorpdfstring{$(\Z/3\Z)^2$}{(Z/3Z)\^{}2} Fourier rigidity on the \texorpdfstring{$18$}{18}-point orbit}
+Call $Q : \R^6 \to \R$ a \emph{quadratic function} (\leandecl{IsQuadFn}{2621}) if $Q(x) = \sum_{i,j=0}^5 B_{ij} x_i x_j$ for some real matrix $(B_{ij})$. Substituting $x_{2j} = \frac{1}{2}(z_j + \bar{z}_j)$ and $x_{2j+1} = \frac{1}{2i}(z_j - \bar{z}_j)$ yields the complex bidegree decomposition (\leandecl{quadFn\_complex\_decomp}{2624})
+\begin{equation}\label{eq:quad-decomp}
+  Q(x) = \sum_{j=0}^2 a_j |z_j|^2 + \Real\!\Bigl(\sum_{j=0}^2 b_j z_j^2
+    + 2 \sum_{0 \le j < l \le 2} c_{jl} z_j \bar{z}_l
+    + 2 \sum_{0 \le j < l \le 2} d_{jl} z_j z_l\Bigr)
+\end{equation}
+with $a_0, a_1, a_2 \in \R$ and $b_j, c_{jl}, d_{jl} \in \C$.
+
+\begin{lemma}[Two-dimensional $\Z/3\Z$ real-part Fourier identity; \leandecl{fourier\_re\_grid}{2652}]\label{lem:fourier}
+For every $w \in \C$ and all $m, n, p, q \in \N$,
+\[
+  \sum_{a=0}^2 \sum_{b=0}^2 \omega^{ma + nb}\,\Real(w\,\omega^{pa + qb})
+  = \frac{9}{2}\,\mathbf{1}_{3 \mid (m+p),\,3 \mid (n+q)}\,w
+    + \frac{9}{2}\,\mathbf{1}_{3 \mid (m+2p),\,3 \mid (n+2q)}\,\bar{w}.
+\]
+\end{lemma}
+
+\begin{proof}
+Write $\Real(w\,\omega^{pa + qb}) = \frac{1}{2}(w\,\omega^{pa + qb} + \bar{w}\,\omega^{2pa + 2qb})$ using $\bar{\omega} = \omega^2$, factor each double sum, and apply $\sum_{a=0}^2 \omega^{ra} = 3\,\mathbf{1}_{3 \mid r}$ (\leandecl{sum\_omegaC\_pow}{1831}).
+\end{proof}
+
+\begin{proposition}[$R_\omega$-invariance from vanishing on the orbit; \leandecl{quadFn\_omegaRot\_eq\_of\_orbit\_zero}{2695}]\label{prop:quad-inv}
+Let $Q : \R^6 \to \R$ be a quadratic function and $u \in \C$ satisfy $|u| = 1$. If $Q(v^+_{a,b}) = Q(v^-_{a,b}) = 0$ for all $a, b \in \{0, 1, 2\}$, then $Q(R_\omega x) = Q(x)$ for all $x \in \R^6$.
+\end{proposition}
+
+\begin{proof}
+Take $(k, v) \in \{(1, u), (2, \bar{u})\}$, encoding $v^+_{a,b}$ and $v^-_{a,b}$ respectively. Since $3 + k - a - b \equiv k + 2a + 2b \pmod 3$, evaluating~\eqref{eq:quad-decomp} at $z = \frac{1}{\sqrt{3}}(\omega^a v, \omega^b v, \omega^{k + 2a + 2b} v)$ with $|v|^2 = 1$ gives
+\begin{align*}
+  0 = 3 Q(z) &= (a_0 + a_1 + a_2)
+    + \Real(b_0 v^2\,\omega^{2a}) + \Real(b_1 v^2\,\omega^{2b})
+    + \Real(b_2 v^2 \omega^{2k}\,\omega^{a + b}) \\
+  &\quad + 2\,\Real(c_{01}\,\omega^{a + 2b})
+    + 2\,\Real(c_{12} \omega^{2k}\,\omega^{a + 2b})
+    + 2\,\Real(c_{02} \omega^{2k}\,\omega^{2a + b}) \\
+  &\quad + 2\,\Real(d_{01} v^2\,\omega^{a + b})
+    + 2\,\Real(d_{12} v^2 \omega^k\,\omega^{2a})
+    + 2\,\Real(d_{02} v^2 \omega^k\,\omega^{2b}).
+\end{align*}
+Table~\ref{tab:fourier} records the matching frequencies $(p, q) \in (\Z/3\Z)^2$ for $(m, n) \in \{(1, 0), (0, 1), (2, 2)\}$; in all three cases the Hermitian frequencies $(1, 2)$ and $(2, 1)$ and every conjugate channel vanish.
+
+\begin{table}[ht]
+\centering
+\caption{Active $(\Z/3\Z)^2$ frequencies in Proposition~\ref{prop:quad-inv}.}\label{tab:fourier}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Mode $(m, n)$ & Direct match $m + p \equiv n + q \equiv 0$ & Conjugate match $m + 2p \equiv n + 2q \equiv 0$ \\
+\midrule
+$(1, 0)$ & $(p, q) = (2, 0)$: $b_0 v^2$ and $2 d_{12} v^2 \omega^k$ & $(p, q) = (1, 0)$: none \\
+$(0, 1)$ & $(p, q) = (0, 2)$: $b_1 v^2$ and $2 d_{02} v^2 \omega^k$ & $(p, q) = (0, 1)$: none \\
+$(2, 2)$ & $(p, q) = (1, 1)$: $b_2 v^2 \omega^{2k}$ and $2 d_{01} v^2$ & $(p, q) = (2, 2)$: none \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Multiplying by $\omega^{ma + nb}$, summing over $a, b \in \{0, 1, 2\}$ via Lemma~\ref{lem:fourier} (the constant term also sums to~$0$), and dividing by $\frac{9}{2} v^2 \ne 0$ gives
+\[
+  b_0 + 2\omega^k d_{12} = 0, \qquad
+  b_1 + 2\omega^k d_{02} = 0, \qquad
+  \omega^{2k} b_2 + 2 d_{01} = 0 \qquad (k = 1, 2).
+\]
+Subtracting the $k = 1$ and $k = 2$ equations and using $\omega - \omega^2 = i\sqrt{3} \ne 0$ (\leandecl{omegaC\_sub\_sq\_ne\_zero}{1818}) yields $d_{12} = b_0 = 0$, $d_{02} = b_1 = 0$, and $b_2 = d_{01} = 0$. Only the $(1, 1)$ terms $a_j |z_j|^2$ and $2\,\Real(c_{jl} z_j \bar{z}_l)$ survive in~\eqref{eq:quad-decomp}, each invariant under $z \mapsto \omega z$ since $\omega\bar{\omega} = 1$.
+\end{proof}
+
+\begin{remark}\label{rem:vanishing-dim}
+Inspecting the remaining modes $(0, 0)$ and $(2, 1)$ shows that the vanishing space of $\{v^\pm_{a,b}\}$ in $\cH_{2,6}$ is $4$-dimensional, defined inside the $9$-dimensional real Hermitian forms by $a_0 + a_1 + a_2 = 0$ and $c_{01} = c_{12} = \bar{c}_{02}$. Only $R_\omega$-invariance is needed below.
+\end{remark}
+
+\begin{lemma}[Apolar orthogonality against $R_\omega$-invariant quadratics; \leandecl{apolar\_hesse\_mul\_omegaInv\_zero}{2872}]\label{lem:apolar-orth}
+For every $t \in \R$, linear functional $\ell : \R^6 \to \R$, and quadratic function $Q : \R^6 \to \R$ satisfying $Q \circ R_\omega = Q$, one has $\langle f_t, \ell \cdot Q \rangle_{\ap} = 0$.
+\end{lemma}
+
+\begin{proof}
+Each $(\ell \circ R_\omega^m) \cdot Q$ is a cubic function. Since $R_\omega \in O(6)$ leaves $f_t$ and $Q$ invariant, Lemma~\ref{lem:apolar}(1) gives $\langle f_t, \ell \cdot Q \rangle_{\ap} = \langle f_t \circ R_\omega, (\ell \circ R_\omega)(Q \circ R_\omega) \rangle_{\ap} = \langle f_t, (\ell \circ R_\omega) \cdot Q \rangle_{\ap}$, and iterating once gives $\langle f_t, (\ell \circ R_\omega) \cdot Q \rangle_{\ap} = \langle f_t, (\ell \circ R_\omega^2) \cdot Q \rangle_{\ap}$. Summing the three equal quantities and using $x + R_\omega x + R_\omega^2 x = 0$ yields $3\langle f_t, \ell \cdot Q \rangle_{\ap} = \langle f_t, x \mapsto \ell(x + R_\omega x + R_\omega^2 x) Q(x) \rangle_{\ap} = 0$.
+\end{proof}
+
+\subsection{Criticality of the Stiefel functional and completion of the proof}
+For $F \in B_{3,N}$, define the Stiefel apolar functional $\Phi_F : \cF_{6,N} \to \R$ (\leandecl{frameApply}{3132}, \leandecl{stiefelInvariant}{3135}) by
+\[
+  \Phi_F(L) = \Bigl\| x \mapsto F\Bigl(\sum_{i=0}^5 x_i\,\GS_i(L)\Bigr) \Bigr\|_{\ap}^2.
+\]
+By Lemma~\ref{lem:gs}(3) and smoothness of polynomial evaluation, $\Phi_F \in C^\infty(\cI_{6,N}, \R)$ (\leandecl{contDiffOn\_stiefelInvariant}{3139}).
+
+\begin{proposition}[Criticality of every isometric lift of $f_t$; \leandecl{fderiv\_stiefelInvariant\_eq\_zero}{3166}]\label{prop:crit}
+Let $F \in B_{3,N}$, let $t > 0$, and let $U : \R^6 \to \R^N$ be a linear isometry with $f_t = F \circ U$. Define $L_0 \in \cI_{6,N}$ by $(L_0)_i = U e_i$ ($0 \le i \le 5$). Then $\Phi_F(L_0) = \|f_t\|_{\ap}^2$ and $D\Phi_F(L_0) = 0$.
+\end{proposition}
+
+\begin{proof}
+Because $U$ is a linear isometry, $L_0$ is orthonormal, so $L_0 \in \cI_{6,N}$, $\GS(L_0) = L_0$ by Lemma~\ref{lem:gs}(2), and $\Phi_F(L_0) = \|F \circ U\|_{\ap}^2 = \|f_t\|_{\ap}^2$. Fix any $H \in \cF_{6,N}$ and put $V_i = D(\GS_i)(L_0)[H] \in \R^N$. For every $x \in \R^6$, the directional derivative of $L \mapsto F(\sum_{i=0}^5 x_i\,\GS_i(L))$ at $L_0$ along $H$ equals $q(x) := DF(Ux)[\sum_{i=0}^5 x_i V_i]$ by the chain rule, and differentiating the finite sum $\Phi_F$ yields $D\Phi_F(L_0)[H] = 2\langle f_t, q \rangle_{\ap}$.
+
+Set $A_{ij} = \langle V_j, (L_0)_i \rangle$ and $W_i = V_i - \sum_{j=0}^5 A_{ji} (L_0)_j$. By Lemma~\ref{lem:gs}(4), $A_{ij} + A_{ji} = 0$, while $\langle W_i, (L_0)_j \rangle = 0$ for all $i, j$. For each $0 \le k < N$, the normal projection $\xi_k = e_k - \sum_{j=0}^5 \langle e_k, (L_0)_j \rangle\,(L_0)_j$ is orthogonal to $\im\,U$, and $W_i = \sum_{k=0}^{N-1} (W_i)_k\,\xi_k$. Putting $\ell_k(x) = \sum_{i=0}^5 (W_i)_k x_i$ and $Q_k(x) = DF(Ux)[\xi_k]$ (a quadratic function by \leandecl{isQuadFn\_fderiv\_comp}{3019}), and using $Df_t(x)[v] = DF(Ux)[Uv]$, we obtain
+\[
+  q(x) = Df_t(x)\Bigl[\sum_{i,j=0}^5 A_{ji} x_i e_j\Bigr] + \sum_{k=0}^{N-1} \ell_k(x)\,Q_k(x).
+\]
+For every point $v$ in the $18$-point orbit $\{v^\pm_{a,b}\} \subset S^5$ of Proposition~\ref{prop:orbit}, we have $Uv \in S^{N-1}$, $F(Uv) = f_t(v) = 1$, and $\langle Uv, \xi_k \rangle = 0$, so $Q_k(v) = 0$ by Lemma~\ref{lem:contact}. Hence $Q_k \circ R_\omega = Q_k$ by Proposition~\ref{prop:quad-inv}, and $\langle f_t, \ell_k \cdot Q_k \rangle_{\ap} = 0$ by Lemma~\ref{lem:apolar-orth}. Together with Lemma~\ref{lem:apolar}(2), this gives $\langle f_t, q \rangle_{\ap} = 0$ (\leandecl{apolar\_sum\_right}{1303}), so $D\Phi_F(L_0) = 0$.
+\end{proof}
+
+\begin{lemma}[Squared apolar norm of $f_t$; \leandecl{apolarNormSq\_hessePoly}{3376}]\label{lem:apolar-norm}
+For every $t \in \R$, $\|f_t\|_{\ap}^2 = 648(18 + t^2)/(t^2 + 3t + 9)$.
+\end{lemma}
+
+\begin{proof}
+Recall $P_3(p)(e_i, e_j, e_l) = \partial_i \partial_j \partial_l p$. Each summand $x_{2m}^3 - 3 x_{2m} x_{2m+1}^2$ ($m = 0, 1, 2$) of $p_1$ has one nonzero third partial equal to $+6$ and three equal to $-6$, giving $\|p_1\|_{\ap}^2 = 3 \cdot 4 \cdot 36 = 432$. The four squarefree monomials of $p_2$ have disjoint supports and $6$ permutations each of partial $\pm 1$, giving $\|p_2\|_{\ap}^2 = 4 \cdot 6 = 24$. Every nonzero third partial of $p_1$ lies within one pair $\{2m, 2m + 1\}$, whereas every nonzero third partial of $p_2$ meets all three pairs, so $\langle p_1, p_2 \rangle_{\ap} = 0$. Since $t^2 + 3t + 9 = (t + 3/2)^2 + 27/4 > 0$, bilinearity yields $\|f_t\|_{\ap}^2 = 27(432 + 24 t^2)/(t^2 + 3t + 9) = 648(18 + t^2)/(t^2 + 3t + 9)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nonexist} and Corollary~\ref{cor:mo370517}]
+Consider first $n = 6$ (\leandecl{not\_exists\_universal\_cubic\_six}{3754}). Suppose $F \in B_{3,N}$ represents every $f \in B_{3,6}$ isometrically. Transporting $\Phi_F$ along the continuous linear equivalence $e : \cF_{6,N} \xrightarrow{\sim} \R^{6N}$ produces an open set $\Omega = e(\cI_{6,N}) \subseteq \R^{6N}$ and $g = \Phi_F \circ e^{-1} \in C^\infty(\Omega, \R)$. Set $\iota(t) = 648(18 + t^2)/(t^2 + 3t + 9)$. For every $t \in [30, 39]$, we have $f_t \in B_{3,6}$ by Proposition~\ref{prop:hesse-bound}; choosing a linear isometry $U_t : \R^6 \to \R^N$ with $f_t = F \circ U_t$ and setting $L_t = (U_t e_0, \dots, U_t e_5)$, Proposition~\ref{prop:crit} and Lemma~\ref{lem:apolar-norm} imply $e(L_t) \in \Omega$, $Dg(e(L_t)) = 0$, and $g(e(L_t)) = \iota(t)$. Because $\iota$ is continuous on $[30, 39]$ and
+\[
+  \iota(30) = \frac{648 \cdot 918}{999} = \frac{22032}{37}
+  < \frac{36936}{61} = \frac{648 \cdot 1539}{1647} = \iota(39)
+\]
+($22032 \cdot 61 = 1343952 < 1366632 = 36936 \cdot 37$), the intermediate value theorem yields $[\iota(30), \iota(39)] \subseteq \iota([30, 39]) \subseteq g(\{y \in \Omega : Dg(y) = 0\})$, contradicting Theorem~\ref{thm:sard}:
+\[
+  0 < \iota(39) - \iota(30) = \cL^1([\iota(30), \iota(39)])
+    \le \cL^1\bigl(g(\{y \in \Omega : Dg(y) = 0\})\bigr) = 0.
+\]
+
+For general $n \ge 6$ (\leandecl{not\_exists\_universal\_cubic\_ge\_six}{3802}), let $\pi : \R^n \to \R^6$ project onto the first six coordinates and let $J : \R^6 \to \R^n$ pad by $n - 6$ zeros, so $\pi \circ J = \id_{\R^6}$ and $\|\pi y\| \le \|y\|$. If $F \in B_{3,N}$ were isometrically universal for $B_{3,n}$, then for any $f \in B_{3,6}$ we would have $f \circ \pi \in B_{3,n}$ (since $|f(\pi y)| \le \|\pi y\|^3 \le 1$ on $S^{n-1}$), and any linear isometry $U : \R^n \to \R^N$ with $f \circ \pi = F \circ U$ would restrict to a linear isometry $U \circ J : \R^6 \to \R^N$ with $F \circ (U \circ J) = f$, contradicting the $n = 6$ case. Specializing to $n = 6$ gives Corollary~\ref{cor:mo370517} (\leandecl{not\_main}{3895}, \leandecl{mathoverflow\_370517}{5095}).
+\end{proof}
+
+\section{Affirmative Universality for \texorpdfstring{$n \le 2$}{n <= 2} via Cartan's Cubic}\label{sec:cartan}
+
+To prove Theorem~\ref{thm:exist}, associate to each $z = (z_0, \dots, z_6) \in \R^7$ the traceless symmetric $3 \times 3$ matrix (\leandecl{sym3Mat}{3931})
+\[
+  M(z) = \begin{pmatrix}
+    \frac{2}{\sqrt{6}}\,z_0 & \frac{1}{\sqrt{2}}\,z_2 & \frac{1}{\sqrt{2}}\,z_3 \\[4pt]
+    \frac{1}{\sqrt{2}}\,z_2 & -\frac{1}{\sqrt{6}}\,z_0 + \frac{1}{\sqrt{2}}\,z_1 & \frac{1}{\sqrt{2}}\,z_4 \\[4pt]
+    \frac{1}{\sqrt{2}}\,z_3 & \frac{1}{\sqrt{2}}\,z_4 & -\frac{1}{\sqrt{6}}\,z_0 - \frac{1}{\sqrt{2}}\,z_1
+  \end{pmatrix} \in \Sym_3^0(\R),
+\]
+and let $F \in \cH_{3,7}$ be Cartan's cubic~\eqref{eq:cartan}~\cite{Cartan1938}.
+
+\begin{proposition}[Sphere bound for Cartan's cubic; \leandecl{isBoundedHomog\_cartanCubic}{3943}]\label{prop:cartan}
+One has $F \in B_{3,7}$.
+\end{proposition}
+
+\begin{proof}
+Clearly $F \in \cH_{3,7}$. Fix $z \in S^6$, put $M = M(z)$, and let $S = \tr(M^2) = \sum_{i,j=0}^2 M_{ij}^2$. Direct expansion gives $\tr(M) = 0$, $S = \sum_{j=0}^4 z_j^2 \le \|z\|^2 = 1$, and $\sqrt{6}\,\tr(M^3) = F(z)$. Choose $v_0 \in S^2$ maximizing $u \mapsto \langle Mu, u \rangle$ on $S^2$, with value $\lambda = \langle Mv_0, v_0 \rangle$. For any $w \perp v_0$ and $s \in \R$, $\langle M(v_0 + sw), v_0 + sw \rangle - \lambda\|v_0 + sw\|^2 = 2\langle Mv_0, w \rangle s + (\langle Mw, w \rangle - \lambda\|w\|^2) s^2 \le 0$, forcing $\langle Mv_0, w \rangle = 0$. Completing $v_0$ to an orthonormal basis $(v_0, v_1, v_2)$ of $\R^3$ (with $v_1 \in S^2 \cap v_0^\perp$ and $v_2 = v_0 \times v_1$), the matrix $B_{ab} = \langle Mv_b, v_a \rangle$ preserves $\tr(B) = 0$, $\tr(B^2) = S$, and $\tr(B^3) = \tr(M^3)$, and satisfies $B_{00} = \lambda$, $B_{01} = B_{02} = 0$, $B_{11} = -\lambda/2 + \delta$, $B_{22} = -\lambda/2 - \delta$, $B_{12} = B_{21} = \beta$. Hence
+\[
+  S = \frac{3}{2}\,\lambda^2 + 2(\delta^2 + \beta^2), \qquad
+  \tr(B^3) = \frac{3}{4}\,\lambda^3 - 3\lambda(\delta^2 + \beta^2) = 3\lambda\Bigl(\lambda^2 - \frac{S}{2}\Bigr).
+\]
+Since $2S - 3\lambda^2 = 4(\delta^2 + \beta^2) \ge 0$, we obtain
+\[
+  S^3 - F(z)^2 = S^3 - 54\lambda^2\Bigl(\lambda^2 - \frac{S}{2}\Bigr)^2
+    = \frac{1}{2}\bigl(2S - 3\lambda^2\bigr)\bigl(S - 6\lambda^2\bigr)^2 \ge 0,
+\]
+so $F(z)^2 \le S^3 \le 1$ and $|F(z)| \le 1$.
+\end{proof}
+
+\begin{lemma}[Sharp envelope for normalized binary cubics; \leandecl{binary\_cubic\_normal\_bounds}{4510}]\label{lem:binary}
+Let $a, b, c \in \R$ satisfy $|x^3 + b x^2 y + a x y^2 + c y^3| \le 1$ whenever $x^2 + y^2 = 1$, and put $\rho = (a + 3)/9$. Then $b = 0$, $0 \le \rho \le 1/2$ (i.e., $-3 \le a \le 3/2$), and $|c| \le 3\sqrt{3}\,\rho\sqrt{1 - 2\rho}$.
+\end{lemma}
+
+\begin{proof}
+By homogeneity, $|x^3 + b x^2 y + a x y^2 + c y^3| \le (x^2 + y^2)^{3/2}$ for all $(x, y) \in \R^2$. Write $\eta(y) = (1 + y^2)^{3/2} - 1 = y^2(3 + 3y^2 + y^4)/((1 + y^2)^{3/2} + 1)$, so $\eta(y)/y \to 0$ and $\eta(y)/y^2 \to 3/2$ as $y \to 0$.
+\begin{enumerate}
+\item Evaluating at $(1, y)$ yields $b y + a y^2 + c y^3 \le \eta(y)$; dividing by $y > 0$ (respectively $y < 0$) and letting $y \to 0^\pm$ gives $b \le 0$ and $b \ge 0$, so $b = 0$.
+\item With $b = 0$, $a + c y \le \eta(y)/y^2$ for $y > 0$; letting $y \to 0^+$ yields $a \le 3/2$, i.e., $\rho \le 1/2$.
+\item Averaging $-(1 + y^2)^{3/2} \le 1 + a y^2 \pm c y^3$ at $y = \sqrt{3}$ yields $-8 \le 1 + 3a$, so $a \ge -3$ and $\rho \ge 0$.
+\item If $\rho = 1/2$ ($a = 3/2$), then for every $y > 0$,
+\[
+  \pm c \le \frac{(1 + y^2)^{3/2} - 1 - \frac{3}{2} y^2}{y^3}
+        = \frac{\frac{3}{4} y + y^3}{(1 + y^2)^{3/2} + 1 + \frac{3}{2} y^2}
+        \longrightarrow 0 \qquad (y \to 0^+),
+\]
+forcing $c = 0$. If $0 \le \rho < 1/2$, test $(x_0, \pm y_0) = (3\rho - 1, \pm\sqrt{3(1 - 2\rho)})$. Since $x_0^2 + y_0^2 = (3\rho - 1)^2 + 3(1 - 2\rho) = (2 - 3\rho)^2$ with $2 - 3\rho > 0$ and $a = 9\rho - 3$, we have the identity
+\[
+  (2 - 3\rho)^3 - \bigl((3\rho - 1)^3 + (9\rho - 3)(3\rho - 1) \cdot 3(1 - 2\rho)\bigr)
+  = 27\rho(1 - 2\rho)^2,
+\]
+so $\pm c y_0^3 \le 27\rho(1 - 2\rho)^2$ and $|c| \le 27\rho(1 - 2\rho)^2 / \bigl(3\sqrt{3}\,(1 - 2\rho)^{3/2}\bigr) = 3\sqrt{3}\,\rho\sqrt{1 - 2\rho}$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:exist}]
+By Proposition~\ref{prop:cartan}, $F \in B_{3,7}$. Take first $n = 2$ (\leandecl{exists\_universal\_cubic\_two}{4704}) and $f \in B_{3,2}$. By compactness of $S^1$ and oddness $f(-u) = -f(u)$, $M = \max_{u \in S^1} f(u) = \max_{u \in S^1} |f(u)| \in [0, 1]$ is attained at some $u_0 = (u_{0,0}, u_{0,1}) \in S^1$. If $M = 0$, then $f = 0$ and $U(x_0, x_1) = x_0 e_5 + x_1 e_6$ satisfies $F(Ux) = 0 = f(x)$.
+
+Assume $0 < M \le 1$, and set $u_1 = (-u_{0,1}, u_{0,0}) \in S^1$. In the orthonormal coordinates $s(x) = \langle x, u_0 \rangle$ and $t(x) = \langle x, u_1 \rangle$, $g(s, t) = M^{-1} f(s u_0 + t u_1) = s^3 + b s^2 t + a s t^2 + c t^3$ belongs to $B_{3,2}$ with $g(1, 0) = 1$, so Lemma~\ref{lem:binary} yields $b = 0$, $\rho = (a + 3)/9 \in [0, 1/2]$, and $|c| \le c_{\max} := 3\sqrt{3}\,\rho\sqrt{1 - 2\rho}$. Put $q_{\cos} = c/c_{\max} \in [-1, 1]$ if $c_{\max} > 0$ (and $q_{\cos} = 0$ if $c_{\max} = 0$) and $q_{\sin} = \sqrt{1 - q_{\cos}^2}$, so $q_{\cos}^2 + q_{\sin}^2 = 1$ and $c_{\max}\,q_{\cos} = c$. Choose $\mu = M^{1/3} \in (0, 1]$ (\leandecl{exists\_real\_cube\_root\_unit}{3909}) and $\nu = \sqrt{1 - \mu^2}$, and set
+\[
+  W_0 = \mu e_0 + \nu e_5, \qquad
+  W_1 = \mu\sqrt{1 - 2\rho}\,q_{\cos}\,e_1 + \mu\sqrt{2\rho}\,e_2
+        + \mu\sqrt{1 - 2\rho}\,q_{\sin}\,e_4 + \nu e_6.
+\]
+Since $W_0$ and $W_1$ have disjoint supports, $\langle W_0, W_1 \rangle = 0$, $\|W_0\|^2 = \mu^2 + \nu^2 = 1$, and $\|W_1\|^2 = \mu^2((1 - 2\rho)(q_{\cos}^2 + q_{\sin}^2) + 2\rho) + \nu^2 = 1$. Thus $U(x) = s(x) W_0 + t(x) W_1 : \R^2 \to \R^7$ is a linear isometry, and substituting into~\eqref{eq:cartan} (noting $(Ux)_3 = 0$) gives
+\begin{align*}
+  F(Ux) &= \mu^3\Bigl(s^3 + \bigl(3\rho - 3(1 - 2\rho)\bigr) s t^2
+    + 3\sqrt{3}\,\rho\sqrt{1 - 2\rho}\,q_{\cos}\,t^3\Bigr) \\
+  &= M(s^3 + a s t^2 + c t^3) = f(x).
+\end{align*}
+When $M = 1$, $\mu = 1$ and $\nu = 0$, so $\im\,U \subseteq \spn\{e_0, \dots, e_4\} \cong \R^5$. Finally, for $0 \le n \le 2$ (\leandecl{exists\_universal\_cubic\_of\_le\_two}{5006}) and $f \in B_{3,n}$, projecting $\pi_n : \R^2 \to \R^n$ onto the first $n$ coordinates yields $f \circ \pi_n = F \circ U$ with $U : \R^2 \to \R^7$ isometric, and composing with the zero-padding isometry $J_n : \R^n \to \R^2$ gives $f = F \circ (U \circ J_n)$.
+\end{proof}
+
+\begin{remark}\label{rem:low-dim}
+The two silent coordinates $z_5, z_6$ serve solely to rescale $W_0$ and $W_1$ orthogonally when $0 \le \|f\|_{S^1} < 1$. Separately, $N = 0$ suffices for $n = 0$ and $N = 2$ with $F(z_0, z_1) = z_0^3$ suffices for $n = 1$; determining the minimum ambient dimension $N_{\min}(3, 2) \le 7$ remains open.
+\end{remark}
+
+\section{Concluding Remarks, Open Problems, and Lean~4 Verification}\label{sec:remarks}
+
+\subsection{Open problems}
+\begin{enumerate}
+\item \emph{The sharp cubic threshold.} Theorems~\ref{thm:nonexist} and~\ref{thm:exist} place the smallest dimension $n_*(3)$ admitting no isometrically universal cubic $F \in B_{3,N}$ in $\{3, 4, 5, 6\}$, and determining $n_*(3)$ exactly remains open. For the \emph{real} Hesse pencil $x_0^3 + x_1^3 + x_2^3 - t x_0 x_1 x_2$ in $n = 3$ variables at large $t > 0$, the maximizing set on $S^2$ consists of only four points $\frac{1}{\sqrt{3}}(-1, -1, -1)$, $\frac{1}{\sqrt{3}}(-1, 1, 1)$, $\frac{1}{\sqrt{3}}(1, -1, 1)$, $\frac{1}{\sqrt{3}}(1, 1, -1)$, whose quadratic vanishing space is $\spn\{x_0^2 - x_1^2, x_1^2 - x_2^2\}$, and $\langle x_0^3 + x_1^3 + x_2^3 - t x_0 x_1 x_2, x_0(x_0^2 - x_1^2) \rangle_{\ap} = 36 \ne 0$; thus first-order contact alone does not obstruct the real Hesse pencil at $n = 3$, though second-order contact conditions or higher-contact families in dimensions $3, 4, 5$ may lower $n_*(3)$.
+\item \emph{Higher degrees $d \ge 4$.} The first-order contact and Morse--Sard mechanism adapts naturally to higher degrees $d \ge 4$ (for instance via the $\Z/d\Z$-invariant Fermat--monomial pencils $\Real(\sum_{j=0}^{d-1} z_j^d - t \prod_{j=0}^{d-1} z_j)$ on $\C^d \cong \R^{2d}$, or already from $d = 3$ via degree-raising constructions), while classifying the pairs $(d, n)$ with $d \ge 4$---including binary forms $n = 2$---that admit an isometrically universal $F \in B_{d,N}$ is a natural further question.
+\item \emph{Approximate universality.} By compactness of $B_{3,n}$, taking a finite $\varepsilon$-net $f_1, \dots, f_m \in B_{3,n}$ and forming $F(y^{(1)}, \dots, y^{(m)}) = \sum_{r=1}^m f_r(y^{(r)}) \in B_{3,mn}$ (using $\sum_{r=1}^m \|y^{(r)}\|^3 \le 1$ when $\sum_{r=1}^m \|y^{(r)}\|^2 = 1$) gives $\sup_{f \in B_{3,n}} \inf_{U \in \St(n, N)} \|f - F \circ U\|_{S^{n-1}} \le \varepsilon$ with $N = N(n, \varepsilon) < \infty$. By Theorem~\ref{thm:nonexist}, $N(n, \varepsilon) \to \infty$ as $\varepsilon \to 0^+$ for every $n \ge 6$; its optimal asymptotic rate is open.
+\end{enumerate}
+
+\subsection{Formal verification in Lean~4}
+All definitions, lemmas, and theorems in Sections~\ref{sec:intro}--\ref{sec:cartan} are formalized in \texttt{Mathoverflow370517.lean} ($5{,}153$~lines, namespace \texttt{Mathoverflow370517}), verified against \texttt{Challenge.lean} by \texttt{comparator} across all three exported theorems, importing only four Mathlib modules (\texttt{InverseFunctionTheorem.ContDiff}, \texttt{InnerProductSpace.Calculus}, \texttt{Measure.Lebesgue.Basic}, and \texttt{MvPolynomial.Homogeneous}), with zero \texttt{sorry} and solely the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean} summarizes the module layout.
+
+\begin{table}[ht]
+\centering
+\caption{Structure of \texttt{Mathoverflow370517.lean} ($5{,}153$~lines).}\label{tab:lean}
+\small
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.68\textwidth}@{}}
+\toprule
+Section & Lines & Key formalized declarations \\
+\midrule
+Spec \& \S1 & 43--798 & \texttt{IsBoundedHomog}, \texttt{taylor\_vanishing\_bound}, \texttt{critOrder}, \texttt{volume\_image\_critOrder\_top\_local}, \texttt{morse\_sard\_real} \\
+\S2 & 799--1037 & \texttt{frameEquiv}, \texttt{gsRaw}, \texttt{gsRaw\_orthonormal}, \texttt{indepFrames}, \texttt{contDiffOn\_gsRaw}, \texttt{gsRaw\_fderiv\_skew} \\
+\S3 & 1038--1781 & \texttt{IsCubicFn}, \texttt{polar3}, \texttt{apolar}, \texttt{apolarNormSq}, \texttt{apolar\_comp\_linearIsometryEquiv}, \texttt{apolar\_skew\_deriv\_zero} \\
+\S4--\S5 & 1782--2618 & \texttt{omegaRot}, \texttt{hessePoly}, \texttt{hesse\_factor\_normSq\_le}, \texttt{complex\_three\_square\_ineq}, \texttt{isBoundedHomog\_hessePoly}, \texttt{exists\_hesse\_extremal\_orbit} \\
+\S6--\S7 & 2619--3906 & \texttt{fourier\_re\_grid}, \texttt{quadFn\_omegaRot\_eq\_of\_orbit\_zero}, \texttt{apolar\_hesse\_mul\_omegaInv\_zero}, \texttt{normal\_fderiv\_zero\_at\_max}, \texttt{stiefelInvariant}, \texttt{fderiv\_stiefelInvariant\_eq\_zero}, \texttt{apolarNormSq\_hessePoly}, \texttt{not\_exists\_universal\_cubic\_ge\_six} \\
+\S8--\S9 & 3907--5153 & \texttt{cartanCubic}, \texttt{isBoundedHomog\_cartanCubic}, \texttt{binary\_cubic\_normal\_bounds}, \texttt{exists\_universal\_cubic\_two}, \texttt{mathoverflow\_370517}, \texttt{not\_exists\_universal\_cubic}, \texttt{exists\_universal\_cubic\_le\_two} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{ArtebaniDolgachev2009}
+M.~Artebani and I.~V.~Dolgachev, \emph{The Hesse pencil of plane cubic curves}, Enseign.\ Math.\ (2) \textbf{55} (2009), no.~3--4, 235--273.
+
+\bibitem{Banach1938}
+S.~Banach, \emph{\"Uber homogene Polynome in $(L^2)$}, Studia Math.\ \textbf{7} (1938), no.~1, 36--44.
+
+\bibitem{Blekherman2006}
+G.~Blekherman, \emph{There are significantly more nonnegative polynomials than sums of squares}, Israel J.\ Math.\ \textbf{153} (2006), 355--380.
+
+\bibitem{Cartan1938}
+\'E.~Cartan, \emph{Familles de surfaces isoparam\'etriques dans les espaces \`a courbure constante}, Ann.\ Mat.\ Pura Appl.\ (4) \textbf{17} (1938), 177--191.
+
+\bibitem{DefantFloret1993}
+A.~Defant and K.~Floret, \emph{Tensor Norms and Operator Ideals}, North-Holland Mathematics Studies, vol.~176, North-Holland Publishing Co., Amsterdam, 1993.
+
+\bibitem{Hans2020}
+Hans, \emph{``Universal'' polynomial of bounded norm on the sphere}, MathOverflow Question~370517, August~31, 2020 (revised September~3, 2020), \url{https://mathoverflow.net/questions/370517} (with comments by F.~Nazarov and F.~Petrov).
+
+\bibitem{Hesse1844}
+O.~Hesse, \emph{\"Uber die Wendepuncte der Curven dritter Ordnung}, J.\ Reine Angew.\ Math.\ \textbf{28} (1844), 97--107.
+
+\bibitem{KazhdanZiegler2020}
+D.~Kazhdan and T.~Ziegler, \emph{Properties of high rank subvarieties of affine spaces}, Geom.\ Funct.\ Anal.\ \textbf{30} (2020), no.~4, 1063--1096.
+
+\bibitem{Kellogg1928}
+O.~D.~Kellogg, \emph{On bounded polynomials in several variables}, Math.\ Z.\ \textbf{27} (1928), 55--64.
+
+\bibitem{Milnor1965}
+J.~W.~Milnor, \emph{Topology from the Differentiable Viewpoint}, The University Press of Virginia, Charlottesville, VA, 1965.
+
+\bibitem{Morse1939}
+A.~P.~Morse, \emph{The behavior of a function on its critical set}, Ann.\ of Math.\ (2) \textbf{40} (1939), no.~1, 62--70.
+
+\bibitem{MunozSarantopoulosTonge1999}
+G.~A.~Mu\~noz, Y.~Sarantopoulos, and A.~Tonge, \emph{Complexifications of real Banach spaces, polynomials and multilinear maps}, Studia Math.\ \textbf{134} (1999), no.~1, 1--33.
+
+\bibitem{Nesterov2003}
+Yu.~Nesterov, \emph{Random walk in a simplex and quadratic optimization over convex polytopes}, CORE Discussion Paper 2003/71, Universit\'e catholique de Louvain, Louvain-la-Neuve, 2003.
+
+\bibitem{Reznick1992}
+B.~Reznick, \emph{Sums of Even Powers of Real Linear Forms}, Mem.\ Amer.\ Math.\ Soc.\ \textbf{96} (1992), no.~463, viii+155~pp.
+
+\bibitem{Sard1942}
+A.~Sard, \emph{The measure of the critical values of differentiable maps}, Bull.\ Amer.\ Math.\ Soc.\ \textbf{48} (1942), no.~12, 883--890.
+
+\bibitem{Scheiderer2018}
+C.~Scheiderer, \emph{Semidefinite representation for convex hulls of real algebraic curves}, SIAM J.\ Appl.\ Algebra Geom.\ \textbf{2} (2018), no.~1, 1--25.
+
+\end{thebibliography}
+
+\end{document}
