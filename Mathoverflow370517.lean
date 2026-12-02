@@ -1133,7 +1133,7 @@ private lemma isCubicForm_of_homog3 {k : ℕ} {f : MvPolynomial (Fin k) ℝ}
         ∑ i : Fin k, ∑ j : Fin k, ∑ l : Fin k, c i j l * x i * x j * x l := by
   classical
   have hdecomp : ∀ x : Euc k, evalEuc f x =
-      ∑ s ∈ f.support, MvPolynomial.coeff s f * ∏ i : Fin k, x i ^ s i := fun x => by
+      ∑ s ∈ f.support, f.coeff s * ∏ i : Fin k, x i ^ s i := fun x => by
     rw [evalEuc, MvPolynomial.eval_eq]
     refine Finset.sum_congr rfl fun s _ => congr_arg _ ?_
     refine Finset.prod_subset (Finset.subset_univ _) fun i _ hi => ?_
@@ -1155,27 +1155,27 @@ private lemma isCubicForm_of_homog3 {k : ℕ} {f : MvPolynomial (Fin k) ℝ}
   choose fi fj fl hfl using hmon
   refine ⟨fun i j l => ∑ s ∈ f.support.attach,
       if fi s.1 s.2 = i ∧ fj s.1 s.2 = j ∧ fl s.1 s.2 = l then
-        MvPolynomial.coeff s.1 f
+        f.coeff s.1
       else 0, fun x => ?_⟩
   rw [hdecomp x, ← Finset.sum_attach f.support]
   calc
-    ∑ s ∈ f.support.attach, MvPolynomial.coeff s.1 f * ∏ r : Fin k, x r ^ s.1 r
+    ∑ s ∈ f.support.attach, f.coeff s.1 * ∏ r : Fin k, x r ^ s.1 r
         = ∑ s ∈ f.support.attach,
-            MvPolynomial.coeff s.1 f *
+            f.coeff s.1 *
               (x (fi s.1 s.2) * x (fj s.1 s.2) * x (fl s.1 s.2)) := by
           refine Finset.sum_congr rfl fun s _ => ?_
           rw [hfl s.1 s.2 x]
     _ = ∑ s ∈ f.support.attach, ∑ i : Fin k, ∑ j : Fin k, ∑ l : Fin k,
           (if fi s.1 s.2 = i ∧ fj s.1 s.2 = j ∧ fl s.1 s.2 = l then
-            MvPolynomial.coeff s.1 f else 0) * x i * x j * x l := by
+            f.coeff s.1 else 0) * x i * x j * x l := by
           refine Finset.sum_congr rfl fun s _ => ?_
           have h1 : ∀ a b d : Fin k,
               (if fi s.1 s.2 = a ∧ fj s.1 s.2 = b ∧ fl s.1 s.2 = d then
-                MvPolynomial.coeff s.1 f else 0) * x a * x b * x d =
+                f.coeff s.1 else 0) * x a * x b * x d =
               if fi s.1 s.2 = a then
                 (if fj s.1 s.2 = b then
                   (if fl s.1 s.2 = d then
-                    MvPolynomial.coeff s.1 f * (x a * x b * x d) else 0) else 0) else 0 := by
+                    f.coeff s.1 * (x a * x b * x d) else 0) else 0) else 0 := by
             intro a b d
             by_cases ha : fi s.1 s.2 = a <;> by_cases hb : fj s.1 s.2 = b <;>
               by_cases hd : fl s.1 s.2 = d <;> simp [ha, hb, hd, mul_assoc]
@@ -1184,7 +1184,7 @@ private lemma isCubicForm_of_homog3 {k : ℕ} {f : MvPolynomial (Fin k) ℝ}
     _ = ∑ i : Fin k, ∑ j : Fin k, ∑ l : Fin k,
           (∑ s ∈ f.support.attach,
             if fi s.1 s.2 = i ∧ fj s.1 s.2 = j ∧ fl s.1 s.2 = l then
-              MvPolynomial.coeff s.1 f else 0) * x i * x j * x l := by
+              f.coeff s.1 else 0) * x i * x j * x l := by
           simp only [Finset.sum_mul]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ => ?_
